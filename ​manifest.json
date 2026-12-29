@@ -1,0 +1,187 @@
+{
+  "name": "AI Studio Pro",
+  "short_name": "AI Studio",
+  "description": "टेक्स्ट से फोटो, वीडियो, संगीत और म्यूज़िक वीडियो बनाने का AI स्टूडियो।",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#090d16",
+  "theme_color": "#090d16",
+  "lang": "hi",
+  "icons": [
+    {
+      "src": "/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
+const CACHE_NAME = 'ai-studio-pro-v1';
+const ASSETS = ['/', '/index.html', '/manifest.json', '/icons/icon-192.png', '/icons/icon-512.png'];
+
+self.addEventListener('install', (event) => {
+  event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.addAll(ASSETS)));
+  self.skipWaiting();
+});
+
+self.addEventListener('activate', (event) => {
+  event.waitUntil(
+    caches.keys().then((keys) =>
+      Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)))
+    )
+  );
+  self.clients.claim();
+});
+
+self.addEventListener('fetch', (event) => {
+  const url = new URL(event.request.url);
+  if (url.origin !== location.origin || url.pathname.startsWith('/api/')) return;
+  event.respondWith(caches.match(event.request).then((cached) => cached || fetch(event.request)));
+});
+
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.aistudiopro.app",
+      "sha256_cert_fingerprints": [
+        "AA:BB:CC:DD:EE:FF:00:11:22:33:44:55:66:77:88:99:AA:BB:CC:DD:EE:FF:00:11:22:33:44:55:66:77:88:99"
+      ]
+    }
+  }
+]
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI Studio Pro</title>
+  <link rel="manifest" href="/manifest.json" />
+  <meta name="theme-color" content="#090d16" />
+  <style>
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: #090d16; color: #f8fafc; padding: 16px; }
+    .app { max-width: 720px; margin: 0 auto; }
+    .card { background: #111827; border: 1px solid #1f2937; border-radius: 14px; padding: 16px; margin-bottom: 14px; }
+    h1 { margin: 0 0 6px; font-size: 24px; }
+    p { margin: 0; color: #94a3b8; font-size: 14px; }
+    .tabs { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin: 14px 0; }
+    .tab { background: #1e293b; color: #e2e8f0; border: 1px solid #334155; padding: 10px; border-radius: 10px; cursor: pointer; font-weight: 600; }
+    .tab.active { background: #2563eb; border-color: #3b82f6; color: #fff; }
+    textarea { width: 100%; min-height: 96px; border-radius: 10px; border: 1px solid #334155; background: #0b1220; color: #fff; padding: 12px; font-size: 15px; }
+    .btn { width: 100%; margin-top: 10px; background: #16a34a; color: #fff; border: 0; padding: 12px; border-radius: 10px; font-size: 15px; font-weight: 700; cursor: pointer; }
+    .ad { background: #0f172a; border: 1px dashed #475569; border-radius: 10px; padding: 12px; text-align: center; color: #cbd5e1; font-size: 13px; margin-top: 12px; }
+    .list { display: grid; gap: 10px; margin-top: 10px; }
+    .item { background: #0b1220; border: 1px solid #1e293b; border-radius: 10px; padding: 12px; }
+    .modal { position: fixed; inset: 0; background: rgba(0,0,0,0.78); display: none; align-items: center; justify-content: center; padding: 16px; }
+    .modal.show { display: flex; }
+    .modal-box { background: #111827; border: 1px solid #374151; border-radius: 14px; padding: 20px; max-width: 360px; width: 100%; text-align: center; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="card">
+      <h1>AI Studio Pro</h1>
+      <p>टेक्स्ट से फोटो, वीडियो, संगीत और म्यूज़िक वीडियो (विज्ञापन + डेली लिमिट डेमो)</p>
+
+      <div class="tabs">
+        <button class="tab active" data-mode="Text to Video">Text to Video</button>
+        <button class="tab" data-mode="Text to Image">Text to Image</button>
+        <button class="tab" data-mode="Text to Music">Text to Music</button>
+        <button class="tab" data-mode="Text to Music Video">Text to Music Video</button>
+      </div>
+
+      <textarea id="prompt" placeholder="यहाँ अपना आइडिया लिखें... जैसे: बारिश में गांव का दृश्य"></textarea>
+      <button class="btn" id="generateBtn">विज्ञापन देखें और बनाएं (बाकी: <span id="credits">3</span>/3)</button>
+
+      <div class="ad">विज्ञापन स्लॉट (AdSense / AdMob — लॉन्च के बाद असली ID जोड़ें)</div>
+    </div>
+
+    <div class="card">
+      <strong>My Creations</strong>
+      <div class="list" id="creations"></div>
+    </div>
+  </div>
+
+  <div class="modal" id="adModal">
+    <div class="modal-box">
+      <h3>रिवॉर्डेड विज्ञापन चल रहा है...</h3>
+      <p id="timerText">5 सेकंड रुकें</p>
+    </div>
+  </div>
+
+  <script>
+    let mode = 'Text to Video';
+    const tabs = document.querySelectorAll('.tab');
+    const promptEl = document.getElementById('prompt');
+    const generateBtn = document.getElementById('generateBtn');
+    const creditsEl = document.getElementById('credits');
+    const creationsEl = document.getElementById('creations');
+    const adModal = document.getElementById('adModal');
+    const timerText = document.getElementById('timerText');
+
+    const todayKey = 'aistudio_credits_' + new Date().toISOString().slice(0, 10);
+    let credits = Number(localStorage.getItem(todayKey) ?? 3);
+    creditsEl.textContent = credits;
+
+    const saved = JSON.parse(localStorage.getItem('aistudio_creations') || '[]');
+    function renderCreations() {
+      creationsEl.innerHTML = saved.length
+        ? saved.map(x => `<div class="item"><strong>${x.mode}</strong><p>${x.prompt}</p></div>`).join('')
+        : '<p>अभी कुछ नहीं बना है।</p>';
+    }
+    renderCreations();
+
+    tabs.forEach(t => t.addEventListener('click', () => {
+      tabs.forEach(x => x.classList.remove('active'));
+      t.classList.add('active');
+      mode = t.dataset.mode;
+    }));
+
+    generateBtn.addEventListener('click', () => {
+      const prompt = promptEl.value.trim();
+      if (!prompt) return alert('पहले प्रॉम्प्ट लिखें।');
+      if (credits <= 0) return alert('आज की फ़्री लिमिट खत्म हो गई है।');
+
+      let sec = 5;
+      timerText.textContent = sec + ' सेकंड रुकें';
+      adModal.classList.add('show');
+
+      const iv = setInterval(() => {
+        sec -= 1;
+        timerText.textContent = sec + ' सेकंड रुकें';
+        if (sec <= 0) {
+          clearInterval(iv);
+          adModal.classList.remove('show');
+          credits -= 1;
+          localStorage.setItem(todayKey, String(credits));
+          creditsEl.textContent = credits;
+          saved.unshift({ mode, prompt });
+          localStorage.setItem('aistudio_creations', JSON.stringify(saved.slice(0, 20)));
+          renderCreations();
+          alert('डेमो एंट्री सेव हो गई! असली वीडियो/फोटो/म्यूज़िक के लिए बैकएंड API जोड़ें।');
+        }
+      }, 1000);
+    });
+
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));
+    }
+  </script>
+</body>
+</html>
